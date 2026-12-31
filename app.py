@@ -143,9 +143,38 @@ uploaded_cookies = st.file_uploader(
     type=["txt"],
     help=(
         "For restricted videos, upload a Netscape-format cookie export. "
+        "Sign into YouTube in a normal browser session, export cookies with "
+        "Get cookies.txt LOCALLY, and upload only that cookies.txt file. "
         "Do not share account passwords or private cookie files publicly."
     ),
 )
+
+cookies_text = None
+if uploaded_cookies is not None:
+    try:
+        cookies_text = uploaded_cookies.getvalue().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        st.error("The cookie file must be UTF-8 text in Netscape format.")
+
+    is_netscape = (
+        cookies_text is not None
+        and "# Netscape HTTP Cookie File" in cookies_text
+    )
+    has_youtube_cookie = cookies_text is not None and (
+        "\n.youtube.com\t" in f"\n{cookies_text}"
+        or "\nyoutube.com\t" in f"\n{cookies_text}"
+    )
+    if not is_netscape or not has_youtube_cookie:
+        st.error(
+            "This does not look like a valid YouTube Netscape cookies file. "
+            "Export it from an account that is currently signed into YouTube."
+        )
+        cookies_text = None
+else:
+    try:
+        cookies_text = st.secrets.get("YOUTUBE_COOKIES")
+    except Exception:
+        cookies_text = None
 
 download_button = st.button(
     "Download highest quality",
@@ -174,11 +203,7 @@ if download_button:
                 url.strip(),
                 Path(output_text).expanduser(),
                 update_progress,
-                cookies_text=(
-                    uploaded_cookies.getvalue().decode("utf-8")
-                    if uploaded_cookies is not None
-                    else st.secrets.get("YOUTUBE_COOKIES")
-                ),
+                cookies_text=cookies_text,
             )
 
         progress_bar.progress(1.0)
@@ -201,6 +226,13 @@ if download_button:
                 "videos may require a Netscape-format cookie upload. If this "
                 "public video is still blocked, YouTube may be rejecting this "
                 "cloud server's IP address."
+            )
+            st.caption(f"Details: {error_text}")
+        elif "Sign in to confirm" in error_text or "not a bot" in error_text:
+            status.error(
+                "YouTube requires a valid signed-in cookie session. Export fresh "
+                "YouTube cookies in Netscape format, upload them below the URL "
+                "field, and retry. Cookies expire and may stop working."
             )
             st.caption(f"Details: {error_text}")
         else:

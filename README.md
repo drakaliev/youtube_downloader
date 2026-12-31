@@ -12,3 +12,9 @@ A Streamlit app for downloading YouTube videos.
 ## Deploy
 
 Deploy `app.py` on Streamlit Community Cloud from the GitHub repository.
+
+## YouTube bot checks
+
+Some videos require a signed-in YouTube cookie session. Upload a fresh
+Netscape-format `cookies.txt` export in the app. Keep the file private:
+it grants access to your YouTube session.

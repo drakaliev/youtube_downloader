@@ -31,6 +31,7 @@ def download(
         "restrictfilenames": False,
         "writethumbnail": False,
         "addmetadata": True,
+        "impersonate": "chrome",
         "extractor_args": {
             "youtube": {
                 "player_client": ["android", "web"],
