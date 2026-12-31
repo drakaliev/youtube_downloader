@@ -18,6 +18,7 @@ def download(
     output_dir: Path,
     progress_callback: Callable[[dict], None] | None = None,
     cookies_from_browser: str | None = None,
+    cookies_text: str | None = None,
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -30,6 +31,11 @@ def download(
         "restrictfilenames": False,
         "writethumbnail": False,
         "addmetadata": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "web"],
+            }
+        },
         "postprocessors": [
             {
                 "key": "FFmpegMetadata",
@@ -40,18 +46,28 @@ def download(
     if cookies_from_browser:
         options["cookiesfrombrowser"] = (cookies_from_browser,)
 
-    with YoutubeDL(options) as ydl:
-        info = ydl.extract_info(url, download=True)
-        if info is None:
-            raise DownloadError("Unable to retrieve video information.")
+    cookie_file: Path | None = None
+    try:
+        if cookies_text:
+            cookie_file = Path(tempfile.mkstemp(prefix="ytcookies_", suffix=".txt")[1])
+            cookie_file.write_text(cookies_text, encoding="utf-8")
+            options["cookiefile"] = str(cookie_file)
 
-        if "requested_downloads" in info:
-            for requested in info["requested_downloads"]:
-                filepath = requested.get("filepath")
-                if filepath:
-                    return Path(filepath)
+        with YoutubeDL(options) as ydl:
+            info = ydl.extract_info(url, download=True)
+            if info is None:
+                raise DownloadError("Unable to retrieve video information.")
 
-        return Path(ydl.prepare_filename(info)).resolve()
+            if "requested_downloads" in info:
+                for requested in info["requested_downloads"]:
+                    filepath = requested.get("filepath")
+                    if filepath:
+                        return Path(filepath)
+
+            return Path(ydl.prepare_filename(info)).resolve()
+    finally:
+        if cookie_file is not None:
+            cookie_file.unlink(missing_ok=True)
 
 
 def main() -> None:

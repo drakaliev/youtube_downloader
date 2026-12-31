@@ -138,13 +138,12 @@ output_text = st.text_input(
     value=str(default_output),
 )
 
-browser_choice = st.selectbox(
-    "Browser cookies (optional)",
-    options=("None", "Chrome", "Edge", "Firefox"),
+uploaded_cookies = st.file_uploader(
+    "YouTube cookies (optional)",
+    type=["txt"],
     help=(
-        "Try this only if a video requires sign-in or returns HTTP 403. "
-        "yt-dlp reads cookies locally from the selected browser; close that "
-        "browser first. Using account cookies can risk account restrictions."
+        "For restricted videos, upload a Netscape-format cookie export. "
+        "Do not share account passwords or private cookie files publicly."
     ),
 )
 
@@ -175,7 +174,11 @@ if download_button:
                 url.strip(),
                 Path(output_text).expanduser(),
                 update_progress,
-                None if browser_choice == "None" else browser_choice.lower(),
+                cookies_text=(
+                    uploaded_cookies.getvalue().decode("utf-8")
+                    if uploaded_cookies is not None
+                    else st.secrets.get("YOUTUBE_COOKIES")
+                ),
             )
 
         progress_bar.progress(1.0)
@@ -194,10 +197,10 @@ if download_button:
         error_text = str(error)
         if "HTTP Error 403" in error_text:
             status.error(
-                "YouTube refused the selected stream (HTTP 403). If this video "
-                "requires sign-in, choose the browser where you are signed in "
-                "and retry. Otherwise, verify the video plays in your browser "
-                "and try again later."
+                "YouTube refused the selected stream (HTTP 403). Restricted "
+                "videos may require a Netscape-format cookie upload. If this "
+                "public video is still blocked, YouTube may be rejecting this "
+                "cloud server's IP address."
             )
             st.caption(f"Details: {error_text}")
         else:
