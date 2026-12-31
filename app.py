@@ -235,6 +235,14 @@ if download_button:
                 "field, and retry. Cookies expire and may stop working."
             )
             st.caption(f"Details: {error_text}")
+        elif "Requested format is not available" in error_text:
+            status.error(
+                "YouTube did not provide a downloadable stream. If the video "
+                "requires sign-in, upload a fresh Netscape-format YouTube cookie "
+                "file and retry. Private, age-restricted, or region-restricted "
+                "videos may remain unavailable."
+            )
+            st.caption(f"Details: {error_text}")
         else:
             status.error(f"Download failed: {error_text}")
 

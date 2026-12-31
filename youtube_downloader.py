@@ -31,11 +31,6 @@ def download(
         "restrictfilenames": False,
         "writethumbnail": False,
         "addmetadata": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["android", "web"],
-            }
-        },
         "postprocessors": [
             {
                 "key": "FFmpegMetadata",
