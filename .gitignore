@@ -1,0 +1,6 @@
+project_daddy/
+YouTubeDownloads/
+__pycache__/
+*.py[cod]
+.streamlit/secrets.toml
+.env
