@@ -295,7 +295,11 @@ with st.container(key="sunset_background"):
 
     if selected_video is not None:
         selected_path = Path(selected_video)
-        st.video(selected_path, alt=f"Preview of {selected_path.stem}")
+        st.video(
+            selected_path,
+            alt=f"Preview of {selected_path.stem}",
+            width=480,
+        )
 
     if not videos:
         st.info("No videos found in this folder yet.")
