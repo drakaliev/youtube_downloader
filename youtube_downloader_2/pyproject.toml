@@ -1,0 +1,13 @@
+[project]
+name = "youtube-downloader-2"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "deno>=2.3.0,<3",
+    "imageio-ffmpeg>=0.8.2",
+    "streamlit>=1.69.0",
+    "yt-dlp[default]>=2026.12.12",
+]
+
+[tool.uv]
+package = false
