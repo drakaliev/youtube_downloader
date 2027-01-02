@@ -1,7 +1,7 @@
 import os
 import shutil
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
@@ -86,6 +86,10 @@ def resolve_download_directory(directory: str | Path) -> Path:
         directory = os.path.expandvars(directory)
 
     return Path(directory).expanduser().resolve()
+
+
+def is_windows_absolute_path(directory: str) -> bool:
+    return PureWindowsPath(directory.strip()).is_absolute()
 
 
 def download_video(

@@ -9,6 +9,7 @@ from yt_dlp.utils import DownloadError
 from youtube_downloader import (
     clear_downloads,
     download_video,
+    is_windows_absolute_path,
     is_youtube_url,
     list_videos,
     resolve_download_directory,
@@ -85,6 +86,11 @@ class YoutubeDownloaderTests(unittest.TestCase):
     def test_rejects_empty_local_folder_string(self) -> None:
         with self.assertRaisesRegex(ValueError, "Choose a local folder"):
             resolve_download_directory("   ")
+
+    def test_recognizes_absolute_windows_download_paths(self) -> None:
+        self.assertTrue(is_windows_absolute_path(r"P:\Downloads\Videos"))
+        self.assertTrue(is_windows_absolute_path("C:/Downloads"))
+        self.assertFalse(is_windows_absolute_path("/tmp/downloads"))
 
     def test_download_returns_the_requested_output_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

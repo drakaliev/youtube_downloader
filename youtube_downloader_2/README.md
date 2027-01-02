@@ -27,5 +27,7 @@ app attempts to use the local Chrome session.
 The **Clear server cache and downloaded videos** control clears Streamlit
 caches and removes supported video files from the selected folder. This folder
 is on the machine running Streamlit; on a hosted deployment it is on the
-server, not your computer. YouTube may not make some videos available.
-Download only videos you have permission to save.
+server, not your computer. Hosted downloads include a **Download video to
+your device** button; your browser controls the destination folder. YouTube
+may not make some videos available. Download only videos you have permission
+to save.

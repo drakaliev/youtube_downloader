@@ -17,7 +17,7 @@ class StreamlitAppTests(unittest.TestCase):
         self.assertEqual(app.title[0].value, "YouTube video downloader")
         self.assertEqual(len(app.get("file_uploader")), 1)
 
-    def test_library_preview_renders_inline(self) -> None:
+    def test_library_preview_renders_above_download_list(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             folder = Path(temporary_directory)
             video = folder / "sample.mp4"
@@ -39,6 +39,36 @@ class StreamlitAppTests(unittest.TestCase):
 
             self.assertFalse(app.exception)
             self.assertEqual(len(app.get("video")), 1)
+            elements = list(app.main)
+            preview_position = next(
+                index
+                for index, element in enumerate(elements)
+                if element.type == "video"
+            )
+            filename_position = next(
+                index
+                for index, element in enumerate(elements)
+                if getattr(element, "value", None) == "sample.mp4"
+            )
+            self.assertLess(preview_position, filename_position)
+
+    def test_successful_download_offers_browser_download(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            folder = Path(temporary_directory)
+            video = folder / "sample.mp4"
+            video.write_bytes(b"sample video bytes")
+            app_path = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+
+            with patch("youtube_downloader.download_video", return_value=video):
+                app = AppTest.from_file(app_path).run()
+                app.text_input(key="youtube_url").set_value(
+                    "https://www.youtube.com/watch?v=abc123"
+                )
+                app.text_input(key="download_folder").set_value(str(folder))
+                app.form_submit_button[0].click().run()
+
+            self.assertFalse(app.exception)
+            self.assertEqual(len(app.get("download_button")), 1)
 
     def test_clear_server_data_removes_video_files(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

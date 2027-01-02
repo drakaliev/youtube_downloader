@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ from yt_dlp.utils import DownloadError
 from youtube_downloader import (
     clear_downloads,
     download_video,
+    is_windows_absolute_path,
     is_youtube_url,
     list_videos,
     resolve_download_directory,
@@ -75,11 +77,20 @@ with st.container(key="sunset_background"):
         "Download folder",
         value=str(DEFAULT_DOWNLOAD_DIR),
         help=(
-            "Enter a folder on the machine running Streamlit, for example "
-            "C:/Downloads when running locally."
+            "This folder is on the machine running Streamlit. Hosted apps cannot "
+            "write directly to your computer's drives."
         ),
         key="download_folder",
     )
+    client_windows_path = (
+        os.name != "nt" and is_windows_absolute_path(output_text)
+    )
+    if client_windows_path:
+        st.info(
+            "The hosted server cannot access your Windows drive. This download "
+            "will be stored on the server; use the device download button to "
+            "save it through your browser."
+        )
     uploaded_cookie_file = st.file_uploader(
         "YouTube cookies.txt (optional)",
         type=["txt"],
@@ -129,7 +140,11 @@ with st.container(key="sunset_background"):
             st.error("Choose a folder for the downloaded video.")
         else:
             try:
-                output_dir = resolve_download_directory(output_text)
+                output_dir = (
+                    DEFAULT_DOWNLOAD_DIR
+                    if client_windows_path
+                    else resolve_download_directory(output_text)
+                )
             except (OSError, ValueError) as error:
                 st.error(f"Invalid download folder: {error}")
             else:
@@ -166,6 +181,7 @@ with st.container(key="sunset_background"):
                             )
 
                         progress.progress(1.0, text="Download complete")
+                        st.session_state["last_download"] = str(output_file)
                         st.success(f"Saved video: {output_file.name}")
                     except DownloadError as error:
                         progress.empty()
@@ -206,11 +222,33 @@ with st.container(key="sunset_background"):
                         progress.empty()
                         st.error(f"Download failed: {error}")
 
+    last_download_text = st.session_state.get("last_download")
+    if last_download_text:
+        last_download = Path(last_download_text)
+        if last_download.is_file():
+            st.download_button(
+                "Download video to your device",
+                data=last_download.read_bytes(),
+                file_name=last_download.name,
+                mime="video/mp4",
+                key="download_video_to_device",
+            )
+            st.caption(
+                "Your browser controls the save location. Use its Save As option "
+                "or download settings to choose a folder on your computer."
+            )
+        else:
+            st.session_state["last_download"] = None
+
     st.divider()
     st.header("Downloaded videos")
 
     try:
-        library_dir = resolve_download_directory(output_text)
+        library_dir = (
+            DEFAULT_DOWNLOAD_DIR
+            if client_windows_path
+            else resolve_download_directory(output_text)
+        )
     except (OSError, ValueError):
         library_dir = DEFAULT_DOWNLOAD_DIR
 
@@ -236,6 +274,7 @@ with st.container(key="sunset_background"):
                     st.cache_data.clear()
                     st.cache_resource.clear()
                     st.session_state["preview_video"] = None
+                    st.session_state["last_download"] = None
                     st.success(
                         "Cleared Streamlit caches and removed "
                         f"{removed_count} downloaded video"
@@ -262,6 +301,11 @@ with st.container(key="sunset_background"):
     video_paths = {str(video.resolve()) for video in videos}
     if selected_video not in video_paths:
         st.session_state["preview_video"] = None
+        selected_video = None
+
+    if selected_video is not None:
+        selected_path = Path(selected_video)
+        st.video(selected_path, alt=f"Preview of {selected_path.stem}")
 
     if not videos:
         st.info("No videos found in this folder yet.")
@@ -284,6 +328,3 @@ with st.container(key="sunset_background"):
                         None if is_selected else video_key
                     )
                     st.rerun()
-
-                if is_selected:
-                    st.video(video, alt=f"Preview of {video.stem}")
