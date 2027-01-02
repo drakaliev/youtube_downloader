@@ -13,8 +13,11 @@ A Streamlit app for downloading YouTube videos.
 
 Deploy `app.py` on Streamlit Community Cloud from the GitHub repository.
 
-## YouTube bot checks
+## YouTube sign-in
 
-Some videos require a signed-in YouTube cookie session. Upload a fresh
-Netscape-format `cookies.txt` export in the app. Keep the file private:
-it grants access to your YouTube session.
+When YouTube requires sign-in, run the app locally and select a browser where
+you are signed into YouTube. Fully quit that browser before downloading;
+closing its window may leave background processes holding its session data.
+A hosted deployment cannot access the browser session on your computer, and
+some videos may still be unavailable because of account, age, region, or
+network restrictions.

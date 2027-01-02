@@ -18,7 +18,6 @@ def download(
     output_dir: Path,
     progress_callback: Callable[[dict], None] | None = None,
     cookies_from_browser: str | None = None,
-    cookies_text: str | None = None,
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -41,28 +40,18 @@ def download(
     if cookies_from_browser:
         options["cookiesfrombrowser"] = (cookies_from_browser,)
 
-    cookie_file: Path | None = None
-    try:
-        if cookies_text:
-            cookie_file = Path(tempfile.mkstemp(prefix="ytcookies_", suffix=".txt")[1])
-            cookie_file.write_text(cookies_text, encoding="utf-8")
-            options["cookiefile"] = str(cookie_file)
+    with YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=True)
+        if info is None:
+            raise DownloadError("Unable to retrieve video information.")
 
-        with YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=True)
-            if info is None:
-                raise DownloadError("Unable to retrieve video information.")
+        if "requested_downloads" in info:
+            for requested in info["requested_downloads"]:
+                filepath = requested.get("filepath")
+                if filepath:
+                    return Path(filepath)
 
-            if "requested_downloads" in info:
-                for requested in info["requested_downloads"]:
-                    filepath = requested.get("filepath")
-                    if filepath:
-                        return Path(filepath)
-
-            return Path(ydl.prepare_filename(info)).resolve()
-    finally:
-        if cookie_file is not None:
-            cookie_file.unlink(missing_ok=True)
+        return Path(ydl.prepare_filename(info)).resolve()
 
 
 def main() -> None:
@@ -77,10 +66,20 @@ def main() -> None:
         default=Path(tempfile.gettempdir()) / "youtube_downloads",
         help="Download folder",
     )
+    parser.add_argument(
+        "--browser",
+        choices=("edge", "chrome", "firefox", "none"),
+        default="edge",
+        help="Browser whose signed-in YouTube cookies to use (default: edge)",
+    )
     args = parser.parse_args()
 
     try:
-        download(args.url, args.output)
+        download(
+            args.url,
+            args.output,
+            cookies_from_browser=None if args.browser == "none" else args.browser,
+        )
     except RuntimeError as error:
         parser.error(str(error))
 
