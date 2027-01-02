@@ -1,3 +1,4 @@
+import mimetypes
 import os
 from pathlib import Path
 from typing import Any
@@ -181,7 +182,6 @@ with st.container(key="sunset_background"):
                             )
 
                         progress.progress(1.0, text="Download complete")
-                        st.session_state["last_download"] = str(output_file)
                         st.success(f"Saved video: {output_file.name}")
                     except DownloadError as error:
                         progress.empty()
@@ -222,24 +222,6 @@ with st.container(key="sunset_background"):
                         progress.empty()
                         st.error(f"Download failed: {error}")
 
-    last_download_text = st.session_state.get("last_download")
-    if last_download_text:
-        last_download = Path(last_download_text)
-        if last_download.is_file():
-            st.download_button(
-                "Download video to your device",
-                data=last_download.read_bytes(),
-                file_name=last_download.name,
-                mime="video/mp4",
-                key="download_video_to_device",
-            )
-            st.caption(
-                "Your browser controls the save location. Use its Save As option "
-                "or download settings to choose a folder on your computer."
-            )
-        else:
-            st.session_state["last_download"] = None
-
     st.divider()
     st.header("Downloaded videos")
 
@@ -274,7 +256,6 @@ with st.container(key="sunset_background"):
                     st.cache_data.clear()
                     st.cache_resource.clear()
                     st.session_state["preview_video"] = None
-                    st.session_state["last_download"] = None
                     st.success(
                         "Cleared Streamlit caches and removed "
                         f"{removed_count} downloaded video"
@@ -292,9 +273,18 @@ with st.container(key="sunset_background"):
         st.error(f"Could not read the selected folder: {error}")
         videos = []
 
-    st.caption(
-        f"{len(videos)} video{'s' if len(videos) != 1 else ''} in `{library_dir}`"
-    )
+    video_count = len(videos)
+    if os.name == "nt":
+        st.caption(
+            f"{video_count} video{'s' if video_count != 1 else ''} in "
+            f"`{library_dir}`"
+        )
+    else:
+        st.caption(
+            f"Server storage location: `{library_dir.name or 'server root'}/` "
+            f"({video_count} video{'s' if video_count != 1 else ''}; "
+            "not on your computer)."
+        )
 
     st.session_state.setdefault("preview_video", None)
     selected_video = st.session_state["preview_video"]
@@ -313,13 +303,29 @@ with st.container(key="sunset_background"):
         for video in videos:
             video_key = str(video.resolve())
             with st.container(border=True):
-                details, action = st.columns([5, 1], vertical_alignment="center")
+                details, file_action, preview_action = st.columns(
+                    [5, 1.6, 1.2],
+                    vertical_alignment="center",
+                )
                 details.text(video.name)
                 size_mb = video.stat().st_size / (1024 * 1024)
                 details.caption(f"{video.suffix[1:].upper()} | {size_mb:.1f} MB")
 
+                if file_action.checkbox(
+                    "Select",
+                    key=f"select_download_{video_key}",
+                ):
+                    file_action.download_button(
+                        "Download",
+                        data=video.read_bytes(),
+                        file_name=video.name,
+                        mime=mimetypes.guess_type(video.name)[0]
+                        or "application/octet-stream",
+                        key=f"download_file_{video_key}",
+                    )
+
                 is_selected = st.session_state["preview_video"] == video_key
-                if action.button(
+                if preview_action.button(
                     "Close preview" if is_selected else "Preview",
                     key=f"preview_{video_key}",
                     icon=":material/close:" if is_selected else ":material/play_arrow:",

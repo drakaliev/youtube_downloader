@@ -52,7 +52,7 @@ class StreamlitAppTests(unittest.TestCase):
             )
             self.assertLess(preview_position, filename_position)
 
-    def test_successful_download_offers_browser_download(self) -> None:
+    def test_each_download_can_be_selected_for_browser_download(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             folder = Path(temporary_directory)
             video = folder / "sample.mp4"
@@ -68,6 +68,9 @@ class StreamlitAppTests(unittest.TestCase):
                 app.form_submit_button[0].click().run()
 
             self.assertFalse(app.exception)
+            video_key = str(video.resolve())
+            self.assertEqual(len(app.get("download_button")), 0)
+            app.checkbox(key=f"select_download_{video_key}").check().run()
             self.assertEqual(len(app.get("download_button")), 1)
 
     def test_clear_server_data_removes_video_files(self) -> None:

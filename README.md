@@ -20,8 +20,9 @@ control. Uploaded cookie contents remain in the active Streamlit session until
 removed or the session ends; the temporary file used during download is
 deleted afterward. The app's **Clear server cache and downloaded videos**
 control clears Streamlit caches and supported video files in the selected
-server folder. Hosted download paths refer to the server, not your computer;
-use the browser download button and browser settings to save to your device.
+server folder. Hosted files appear under a generic server-folder label, with a
+checkbox and download button for each video. The browser controls where files
+are saved locally; hosted paths cannot write directly to your computer.
 
 Some videos may remain unavailable because of account, age, region, or
 network restrictions. Only download videos you have permission to save.
